@@ -114,6 +114,10 @@ h3{font-size:24px;font-weight:700}
 .big{font-size:21px;margin:8px 0}
 .steps{margin:18px 0;padding-left:26px;font-size:20px}
 .steps li{margin:10px 0}
+.bm{background:#13161b;border-radius:14px;padding:12px;margin:12px 0 8px}
+.bm svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto}
+.mn{fill:#2b303a}.mp{fill:var(--acc)}.ms{fill:#7f9a1f}
+.bm text{fill:#9aa1ad;font:600 9px Barlow;text-anchor:middle}
 .exa{display:grid;gap:10px;margin-top:16px}
 .vid,.tmr{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:19px;padding:16px;border-radius:14px;text-decoration:none}
 .vid{background:#ff3d3d;color:#fff}
@@ -559,9 +563,9 @@ function viewDetalle(){
   const x=it.x,e=x.e;
   const yt='https://www.youtube.com/results?search_query='+encodeURIComponent('como hacer '+it.n+' técnica correcta');
   h+=`<p class="big"><b>${x.sets} series de ${x.reps}</b></p><p class="big">Descanso entre series: ${x.rest} segundos</p>
-  <ol class="steps">${e.st.map(z=>`<li>${z}</li>`).join('')}</ol>
-  <p class="mut">Músculos: ${e.m.map(m=>MUS[m]).join(', ')}</p>
-  <div class="exa"><a class="vid" href="${yt}" target="_blank" rel="noopener">▶ Ver video de ejemplo</a><button class="tmr" onclick="startTimer(${x.rest})"><span>⏱ Descanso entre series: ${x.rest} seg</span><small>👆 Tocá acá para la cuenta regresiva</small></button></div>`;
+  <div class="bm">${bodySVG(e.m)}</div>
+  <div>${e.m.map((m,j)=>`<span class="chip ${j===0?'p':''}">${MUS[m]}</span>`).join('')}</div>
+  <ol class="steps">${e.st.map(z=>`<li>${z}</li>`).join('')}</ol>  <div class="exa"><a class="vid" href="${yt}" target="_blank" rel="noopener">▶ Ver video de ejemplo</a><button class="tmr" onclick="startTimer(${x.rest})"><span>⏱ Descanso entre series: ${x.rest} seg</span><small>👆 Tocá acá para la cuenta regresiva</small></button></div>`;
  }
  h+=`<button class="btn done ${on?'on':''}" onclick="finishEx()">${on?'✓ Hecho (tocá para destildar)':it.x?(it.x.sets>1?`Terminé las ${it.x.sets} series ✓`:'Terminé la serie ✓'):'Ya lo hice ✓'}</button>`;
  return h;

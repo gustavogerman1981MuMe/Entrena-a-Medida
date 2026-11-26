@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que funcione sin internet.
 // Cuando cambies la app, subí el número de VERSION para que los celulares actualicen.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'entrena-' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
