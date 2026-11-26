@@ -127,6 +127,16 @@ body.det .wrap{padding-bottom:150px}
 body.det .timerbar{bottom:16px}
 .tmr:active{transform:translateY(3px);border-bottom-width:2px}
 .done{margin-top:16px}
+.sizes{margin:14px 0}
+.sizes .seg{margin:6px 0 0}
+.sizes .seg small{display:block;font-size:14px;font-weight:600;opacity:.75}
+.guia{text-align:center}
+.guia .back{display:block;text-align:left}
+.guia .steps{text-align:left}
+.gset{font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:800;line-height:1.1;margin:12px 0 4px}
+.gnum{font-family:'Barlow Condensed',sans-serif;font-size:120px;font-weight:800;line-height:1.1;color:var(--org)}
+.gbtn{display:block;width:100%;font-size:21px;font-weight:700;padding:17px;border-radius:14px;margin-top:12px;background:var(--card2);border:1.5px solid var(--line)}
+.gbtn.go{background:var(--acc);border-color:var(--acc);color:#111}
 .done.on{background:var(--ok)}
 .check{display:flex;align-items:center;gap:10px;justify-content:center;width:100%;padding:14px;border-radius:14px;border:1.5px dashed var(--line);font-weight:700;margin-top:6px}
 .day.ok .check{border-style:solid;border-color:var(--ok);color:var(--ok)}
@@ -309,6 +319,7 @@ function renderQuiz(){
   app.innerHTML=`<div class="hero"><span class="tag">Tu plan personal</span>
   <h1 style="margin-top:14px">Entrená<br><span class="acc">a medida</span></h1>
   <p class="mut" style="margin-top:12px;font-size:17px">Respondé ${Q.length} preguntas rápidas y armamos tu rutina y tu dieta según tu cuerpo, tu objetivo y tu tiempo.</p></div>
+  ${sizePicker()}
   <div class="stripe"></div>
   <div class="feat">
    <b>01</b><div><strong>Rutina por semanas</strong><div class="mut small">Series, repeticiones, descanso y tiempo por día. Con video de ejemplo y el músculo que trabajás.</div></div>
@@ -478,7 +489,8 @@ const ICON={
 };
 function renderApp(){
  if(!S.p){qi=-1;return renderQuiz()}
- document.body.classList.toggle('det',!!DET);
+ document.body.classList.toggle('det',!!(DET||G));
+ if(G){app.innerHTML=viewGuia();return}
  if(DET){app.innerHTML=viewDetalle();return}
  const tab=S.tab;
  let h=`<div class="top"><div><div class="hi">Hola, ${esc(S.p.nombre)} 👋</div><h2>${tab==='rutina'?'Tu rutina':tab==='dieta'?'Tu dieta':'Tu perfil'}</h2></div></div>`;
@@ -511,7 +523,10 @@ function toggleEx(w,i,id){
 }
 function openDet(i,id){DET={i,id,y:window.scrollY};history.pushState({det:1},'');renderApp();window.scrollTo(0,0)}
 function closeDet(){history.back()}
-window.addEventListener('popstate',()=>{if(!DET)return;const y=DET.y;DET=null;renderApp();window.scrollTo(0,y)});
+window.addEventListener('popstate',()=>{const v=G||DET;if(!v)return;clearInterval(gInt);G=null;DET=null;renderApp();window.scrollTo(0,v.y)});
+const WARM=['1 min de trote suave o marcha en el lugar','30 seg de círculos de brazos hacia adelante y atrás','10 sentadillas lentas sin peso','10 rotaciones de cadera para cada lado','1 serie liviana del primer ejercicio'];
+const coolText=s=>`Estirá cada músculo trabajado (${[...new Set(s.list.map(x=>MUS[x.e.m[0]]))].join(', ').toLowerCase()}) durante 30 segundos, respirando lento y sin rebotes.`;
+const ytURL=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent('como hacer '+n+' técnica correcta');
 function finishEx(){const w=S.week,{i,id}=DET,was=!!ticks(w,i)[id];toggleEx(w,i,id);if(!was)closeDet()}
 function toggleDone(w,i){const k=`w${w}d${i}`;S.prog[k]=!S.prog[k];if(!S.prog[k])delete S.prog[k];save();renderApp()}
 function weekDone(w){const D=+S.p.dias;for(let i=0;i<D;i++)if(!S.prog[`w${w}d${i}`])return false;return true}
@@ -539,6 +554,7 @@ function viewRutina(){
 function dayBody(s,w,i){
  const items=dayItems(s),t=ticks(w,i),n=nDone(items,t);
  let h=`<div class="cnt">Hiciste ${n} de ${items.length}</div><div class="bar"><i style="width:${Math.round(n/items.length*100)}%"></i></div>`;
+ h+=`<button class="btn" style="margin:14px 0 6px" onclick="openGuia(${i})">▶ Entrenar con guía</button>`;
  items.forEach(it=>{
   const on=!!t[it.id];
   h+=`<div class="item ${on?'on':''}"><button class="tick" role="checkbox" aria-checked="${on}" aria-label="Hecho: ${it.n}" onclick="toggleEx(${w},${i},'${it.id}')"><i>${on?'✓':''}</i></button><button class="iname" onclick="openDet(${i},'${it.id}')"><span><b>${it.n}</b><small>${it.sub}</small></span><em>›</em></button></div>`;
@@ -601,15 +617,105 @@ function viewPerfil(){
  const p=S.p,d=diet(),imc=p.peso/((p.altura/100)**2);
  const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
  const optLabel=(id)=>{const q=Q.find(x=>x.id===id);const o=q.o.find(o=>o[0]===String(p[id]));return o?o[1]:p[id]};
- return `<div class="card">${kv('Edad',p.edad+' años')}${kv('Peso',p.peso+' kg')}${kv('Altura',p.altura+' cm')}${kv('Índice de masa corporal',imc.toFixed(1).replace('.',','))}${kv('Gasto diario estimado',d.tdee+' kcal')}${kv('Calorías del plan',d.kcal+' kcal')}</div>
+ return `${sizePicker()}<div class="card">${kv('Edad',p.edad+' años')}${kv('Peso',p.peso+' kg')}${kv('Altura',p.altura+' cm')}${kv('Índice de masa corporal',imc.toFixed(1).replace('.',','))}${kv('Gasto diario estimado',d.tdee+' kcal')}${kv('Calorías del plan',d.kcal+' kcal')}</div>
  <div class="card">${kv('Objetivo',optLabel('objetivo'))}${kv('Tipo de cuerpo',optLabel('cuerpo'))}${kv('Nivel',optLabel('nivel'))}${kv('Ritmo',optLabel('ritmo'))}${kv('Duración',p.semanas+' semanas')}${kv('Entrenamiento',p.dias+' días · '+p.minutos+' min')}${kv('Lugar',optLabel('lugar'))}${kv('Molestias',(p.lesiones||[]).map(x=>Q.find(q=>q.id==='lesiones').o.find(o=>o[0]===x)[1]).join(', '))}${kv('Alimentación',optLabel('dieta'))}</div>
  <button class="btn" onclick="redo()">Rehacer el cuestionario</button>
  <button class="btn ghost" style="margin-top:10px" onclick="ask('¿Borrar el progreso?','Se desmarcan todos los ejercicios y entrenamientos que tildaste. Tu plan se mantiene.',()=>{S.prog={};S.ex={};save();renderApp()})">Borrar progreso</button>
  <p class="small mut" style="margin-top:16px">Este plan es orientativo y no reemplaza la indicación de un médico, profesor de educación física o nutricionista. Si sentís dolor, mareos o falta de aire fuera de lo normal, detenete. Tus datos quedan guardados solo en este dispositivo.</p>`;
 }
+/* tamaño de letra: se guarda aparte del plan, así no se pierde al rehacerlo */
+const SIZE_KEY='entrenaAMedida_letra';
+const SIZES=[['chica','Chica',.85],['mediana','Mediana',1],['grande','Grande',1.2]];
+let fontSize='mediana';
+try{fontSize=localStorage.getItem(SIZE_KEY)||fontSize}catch(e){}
+function applySize(){const z=SIZES.find(x=>x[0]===fontSize)||SIZES[1];document.body.style.zoom=z[2]}
+function setSize(k){
+ fontSize=k;try{localStorage.setItem(SIZE_KEY,k)}catch(e){}
+ applySize();
+ if(qi<0&&document.querySelector('.hero'))renderQuiz();else renderApp();
+}
+function sizePicker(){return `<div class="sizes"><b>Tamaño de letra</b><div class="seg">${SIZES.map(([k,n,z])=>`<button class="${k===fontSize?'sel':''}" aria-pressed="${k===fontSize}" onclick="setSize('${k}')">${n}<small>${Math.round(z*100)}%</small></button>`).join('')}</div></div>`}
 function redo(){ask('¿Rehacer el cuestionario?','Se va a generar un plan nuevo con tus nuevas respuestas y se reinicia el progreso.',()=>{ans={...S.p};qi=0;renderQuiz()})}
 function ask(t,x,fn){document.getElementById('mt').textContent=t;document.getElementById('mx').textContent=x;const m=document.getElementById('modal');m.classList.add('on');document.getElementById('mok').onclick=()=>{closeModal();fn()}}
 function closeModal(){document.getElementById('modal').classList.remove('on')}
+
+/* ================== GUÍA DE ENTRENAMIENTO ================== */
+let G=null,gInt=null;
+const gSes=()=>session(G.i,S.week);
+const gItems=()=>dayItems(gSes());
+function gNextIdx(from){const items=gItems(),t=ticks(S.week,G.i),n=items.findIndex((it,j)=>j>from&&!t[it.id]);return n<0?items.length:n}
+function openGuia(i){
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ stopTimer();
+ const y=window.scrollY;G={i,idx:-1,k:1,phase:'work',y};
+ G.idx=gNextIdx(-1); // arranca en el primero sin tildar
+ if(G.idx>=gItems().length)G.phase='end';
+ history.pushState({guia:1},'');renderApp();window.scrollTo(0,0);
+}
+function closeGuia(){history.back()}
+function gShow(phase){clearInterval(gInt);G.phase=phase;renderApp();window.scrollTo(0,0)}
+function gCountdown(secs,then){
+ clearInterval(gInt);const end=Date.now()+secs*1000;
+ const step=()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000)),el=document.getElementById('gcount');if(el)el.textContent=l;if(l<=0){clearInterval(gInt);beep();then()}};
+ step();gInt=setInterval(step,250);
+}
+function gRest(secs,next,then){G.next=next;G.then=then;gShow('rest');gCountdown(secs,then)}
+function gSkipRest(){clearInterval(gInt);G.then()}
+function gAdvance(){G.idx=gNextIdx(G.idx);G.k=1;gShow(G.idx>=gItems().length?'end':'work')}
+function gMark(){const id=gItems()[G.idx].id;if(!ticks(S.week,G.i)[id])toggleEx(S.week,G.i,id)}
+function gDoneSet(){
+ const x=gItems()[G.idx].x;
+ if(G.k<x.sets){G.k++;gRest(x.rest,`Después: serie ${G.k} de ${x.sets}`,()=>gShow('work'));return}
+ gMark();
+ const items=gItems(),n=gNextIdx(G.idx);
+ if(n>=items.length)gAdvance();else gRest(x.rest,`Sigue: ${items[n].n}`,gAdvance);
+}
+function gDoneItem(){gMark();gAdvance()}
+function gRound(){
+ const f=gSes().fin;gShow('fwork');
+ gCountdown(f.work,()=>{
+  if(G.k<f.rounds)gRest(f.rest,`Sigue: ronda ${G.k+1} de ${f.rounds}`,()=>{G.k++;gRound()});
+  else gDoneItem();
+ });
+}
+function gHelp(){gShow('help')}
+function gAns(a){G.ans=a;gShow('ans')}
+
+const gBtn=(label,fn,cls)=>`<button class="gbtn ${cls||''}" onclick="${fn}">${label}</button>`;
+function gHow(s,it){
+ if(it.id==='warm')return `<ul class="steps">${WARM.map(z=>`<li>${z}</li>`).join('')}</ul>`;
+ if(it.id==='cool')return `<p class="big">${coolText(s)}</p>`;
+ if(it.id==='fin')return s.fin.ex.map(e=>`<div class="block"><h4>${e.n}</h4><ol class="steps">${e.st.map(z=>`<li>${z}</li>`).join('')}</ol><p><a href="${ytURL(e.n)}" target="_blank" rel="noopener">▶ Ver video</a></p></div>`).join('');
+ const e=it.x.e;
+ return `<div class="bm">${bodySVG(e.m)}</div><ol class="steps">${e.st.map(z=>`<li>${z}</li>`).join('')}</ol><div class="exa"><a class="vid" href="${ytURL(it.n)}" target="_blank" rel="noopener">▶ Ver video de ejemplo</a></div>`;
+}
+function viewGuia(){
+ const s=gSes(),items=gItems(),exit=`<button class="back" onclick="closeGuia()">‹ Salir de la guía</button>`;
+ if(G.phase==='end'){
+  const left=items.filter(it=>!ticks(S.week,G.i)[it.id]);
+  return `<div class="guia">${exit}<h2 class="dtitle">${left.length?'Fin del recorrido':'¡Terminaste! 💪'}</h2><p class="big">Hiciste ${items.length-left.length} de ${items.length}.</p>${left.length?`<p class="big">Quedó sin tildar:</p><ul class="steps">${left.map(it=>`<li>${it.n}</li>`).join('')}</ul>`:''}${gBtn('Volver a la lista','closeGuia()','go')}</div>`;
+ }
+ const it=items[G.idx],head=`${exit}<p class="mut">Paso ${G.idx+1} de ${items.length}</p>`;
+ if(G.phase==='rest')return `<div class="guia">${exit}<h2 class="dtitle">Descansá</h2><div class="gnum" id="gcount" role="timer"></div><p class="big">segundos</p><p class="big"><b>${G.next}</b></p>${gBtn('Seguir ya','gSkipRest()','go')}</div>`;
+ if(G.phase==='help')return `<div class="guia">${head}<h2 class="dtitle">¿Qué te pasa?</h2>${gBtn('¿Cómo se hace?',"gShow('how')")}${gBtn('Es muy difícil',"gAns('hard')")}${gBtn('Me duele algo',"gAns('pain')")}${gBtn('Saltar este ejercicio','gAdvance()')}${gBtn('Volver al ejercicio',"gShow('work')",'go')}</div>`;
+ if(G.phase==='how')return `<div class="guia">${head}<h2 class="dtitle">${it.n}</h2>${gHow(s,it)}${gBtn('Volver al ejercicio',"gShow('work')",'go')}</div>`;
+ if(G.phase==='ans'){
+  if(G.ans==='pain')return `<div class="guia">${head}<p class="big">Frená este ejercicio y consultá a un profesional. No es lo mismo el dolor que el cansancio muscular.</p><div class="warn">Si sentís dolor en el pecho, mareo o te falta el aire, frená y pedí atención médica ya.</div>${gBtn('Saltar este ejercicio','gAdvance()','go')}${gBtn('Salir de la guía','closeGuia()')}</div>`;
+  const e=it.x&&it.x.e,easy=e&&e.easy&&e.easy!==it.n?`<p class="big">Versión más fácil: <b>${e.easy}</b>.</p>`:'';
+  return `<div class="guia">${head}<p class="big">${it.x?'Hacé menos repeticiones o menos tiempo y cuidá la postura.':'Bajá el ritmo y cuidá la postura.'}</p>${easy}${gBtn('Volver al ejercicio',"gShow('work')",'go')}${gBtn('Saltar este ejercicio','gAdvance()')}</div>`;
+ }
+ let body;
+ if(it.id==='fin'){
+  const f=s.fin,e=f.ex[(G.k-1)%f.ex.length],on=G.phase==='fwork';
+  body=`<h2 class="dtitle">Cardio final</h2><div class="gset">Ronda ${G.k} de ${f.rounds}</div><p class="big"><b>${e.n}</b></p>${on?`<div class="gnum" id="gcount" role="timer"></div><p class="big">¡Dale! A ritmo fuerte.</p>`:`<p class="big">${f.work} seg de trabajo y ${f.rest} seg de pausa. Las rondas siguen solas.</p>${gBtn('Empezar ronda ▶','gRound()','go')}`}`;
+ }else if(it.x){
+  const x=it.x,e=x.e;
+  body=`<h2 class="dtitle">${it.n}</h2><div class="bm">${bodySVG(e.m)}</div><div class="gset">Serie ${G.k} de ${x.sets}</div><p class="big">Hacé ${x.reps.replace(' por lado','')}${e.t?'':' repeticiones'}${e.uni?' por lado':''}</p>${gBtn('Terminé la serie ✓','gDoneSet()','go')}`;
+ }else{
+  body=`<h2 class="dtitle">${it.n}</h2><p class="big">5 minutos</p>${gHow(s,it)}${gBtn('Ya lo hice ✓','gDoneItem()','go')}`;
+ }
+ return `<div class="guia">${head}${body}${gBtn('Necesito ayuda','gHelp()')}</div>`;
+}
 
 /* ================== TEMPORIZADOR ================== */
 let tInt=null,tEnd=0,actx=null;
@@ -621,6 +727,7 @@ function tick(){const l=Math.max(0,Math.ceil((tEnd-Date.now())/1000));document.g
 function stopTimer(){clearInterval(tInt);document.getElementById('timer').classList.remove('on')}
 function beep(){try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}try{if(!actx)return;[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.22)})}catch(e){}}
 
+applySize();
 S.p?renderApp():renderQuiz();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 </script>
