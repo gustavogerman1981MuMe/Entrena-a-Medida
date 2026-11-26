@@ -71,8 +71,7 @@ h3{font-size:24px;font-weight:700}
 .stat b{display:block;font-family:'Barlow Condensed';font-size:26px;font-weight:800;line-height:1.1}
 .stat span{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
 .wkrow{display:flex;gap:8px;align-items:center}
-.wkarr{flex:0 0 40px;height:56px;border-radius:12px;background:var(--card2);border:1.5px solid var(--line);font-size:26px;font-weight:700;margin-bottom:6px}
-.wkarr.nx{background:var(--acc);color:#111;border-color:var(--acc)}
+.wkarr{flex:0 0 40px;height:56px;border-radius:12px;background:var(--acc);color:#111;border:1.5px solid var(--acc);font-size:26px;font-weight:700;margin-bottom:6px}
 .wkarr:disabled{opacity:.3}
 .weeks{flex:1;display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;scroll-behavior:smooth}
 .weeks::-webkit-scrollbar{display:none}
@@ -497,12 +496,21 @@ function renderApp(){
  if(S.p.salud==='si'&&tab!=='dieta')h+=`<div class="warn"><b>Importante:</b> indicaste una condición de salud. Antes de empezar, mostrale este plan a tu médico para que lo apruebe o lo ajuste.</div>`;
  h+=tab==='rutina'?viewRutina():tab==='dieta'?viewDieta():viewPerfil();
  h+=`<nav class="nav"><div>${['rutina','dieta','perfil'].map(t=>`<button class="${t===tab?'sel':''}" onclick="go('${t}')">${ICON[t]}${t==='rutina'?'Rutina':t==='dieta'?'Dieta':'Perfil'}</button>`).join('')}</div></nav>`;
+ const old=document.getElementById('weeks'),prevX=old?old.scrollLeft:null; // dónde estaba la tira de semanas
  app.innerHTML=h;
- if(tab==='rutina')centerWeek();
+ if(tab==='rutina')centerWeek(prevX);
 }
 function go(t){S.tab=t;save();renderApp();window.scrollTo(0,0)}
 function setWeek(w){const N=+S.p.semanas;if(w<1||w>N)return;S.week=w;S.open=null;save();renderApp()}
-function centerWeek(){const box=document.getElementById('weeks');if(!box)return;const sel=box.querySelector('.wk.sel');if(sel)box.scrollLeft=sel.offsetLeft-box.offsetLeft-(box.clientWidth-sel.clientWidth)/2}
+function centerWeek(prev){
+ const box=document.getElementById('weeks');if(!box)return;
+ const sel=box.querySelector('.wk.sel');if(!sel)return;
+ const x=sel.offsetLeft-box.offsetLeft-(box.clientWidth-sel.clientWidth)/2;
+ if(prev==null){box.scrollTo({left:x,behavior:'instant'});return}
+ // la tira se redibuja desde cero: primero vuelve sin animación a donde estaba y desde ahí se desliza
+ box.scrollTo({left:prev,behavior:'instant'});
+ box.scrollTo({left:x,behavior:'smooth'});
+}
 function toggleDay(i){S.open=S.open===i?null:i;save();renderApp();if(S.open!==null){const el=document.getElementById('day'+i);el&&el.scrollIntoView({behavior:'smooth',block:'start'})}}
 function dayItems(s){
  const c=ctx();
