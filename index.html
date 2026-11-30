@@ -292,6 +292,7 @@ const Q=[
 {id:'ritmo',t:'opt',q:'¿Cómo querés los cambios?',o:[['moderado','Moderado y sostenido','Cambios graduales, fácil de mantener en el largo plazo'],['rapido','Rápidos e intensos','Más exigencia y más disciplina en la comida']]},
 {id:'semanas',t:'grid',q:'¿Cuánto tiempo querés que dure el plan?',o:[['4','4 semanas'],['8','8 semanas'],['12','12 semanas'],['16','16 semanas']]},
 {id:'dias',t:'grid',q:'¿Cuántos días por semana podés entrenar?',o:[['2','2 días'],['3','3 días'],['4','4 días'],['5','5 días'],['6','6 días']]},
+{id:'estilo',t:'opt',q:'¿Qué tipo de rutina querés?',sub:()=>estiloAyuda(+ans.dias),o:[['auto','La que arma la app','Con 2 o 3 días, cuerpo completo. Con 4 o más, divide el cuerpo por días'],['combo','Por zonas combinadas','Espalda y tríceps · Pecho y bíceps · Hombros y piernas. Hasta 4 ejercicios de cada zona, según tu tiempo y lugar'],['cara','Adelante y atrás','Un día pecho, hombros, bíceps, cuádriceps y abdomen. Otro espalda, tríceps, glúteos, parte de atrás del muslo y gemelos'],['ppl','Empuje, tirón y piernas','Empuje: pecho, hombros y tríceps · Tirón: espalda, parte de atrás del hombro y bíceps · Piernas y abdomen']]},
 {id:'minutos',t:'grid',q:'¿Cuánto tiempo por día?',o:[['20','20 min'],['30','30 min'],['45','45 min'],['60','60 min'],['75','75 min']]},
 {id:'lugar',t:'opt',q:'¿Dónde vas a entrenar?',o:[['0','En casa, sin elementos','Solo con el peso del cuerpo'],['1','En casa, con mancuernas','Un par de mancuernas o pesas'],['2','En el gimnasio','Máquinas, barras y mancuernas']]},
 {id:'lesiones',t:'multi',q:'¿Tenés molestias en alguna zona?',sub:'Elegí todas las que correspondan. Vamos a evitar ejercicios que la exijan.',o:[['rodillas','Rodillas'],['espalda','Espalda baja'],['hombros','Hombros'],['ninguna','Ninguna']]},
@@ -342,7 +343,7 @@ function renderQuiz(){
  }
  app.innerHTML=`<div class="row between small mut" style="margin-top:6px"><span>Pregunta ${qi+1} de ${Q.length}</span><button class="mut" onclick="qi=-1;renderQuiz()">✕</button></div>
  <div class="prog"><i style="width:${(qi)/Q.length*100}%"></i></div>
- <h2 class="q">${q.q}</h2>${q.sub?`<p class="mut" style="margin-bottom:8px">${q.sub}</p>`:''}${body}`;
+ <h2 class="q">${q.q}</h2>${q.sub?`<p class="mut" style="margin-bottom:8px">${typeof q.sub==='function'?q.sub():q.sub}</p>`:''}${body}`;
  const inp=document.getElementById('qin');
  if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter')submitInput()})}
 }
@@ -396,8 +397,71 @@ function rx(e,w,c){
  const secs=sets*per+(sets-1)*rest+30;
  return{sets,reps,rest,min:secs/60};
 }
+/* ===== Rutinas por zonas: 'combo' (zonas combinadas) y 'cara' (adelante y atrás) ===== */
+// cada lugar de la rutina: [músculo preferido, otros que también sirven, ejercicios extra permitidos]
+const grupo=(nombre,preferidos,sirven,extra=[])=>({nombre,lugares:preferidos.map(f=>({f,sirven,extra}))});
+const ESPALDA=['dorsales','trapecio','lumbar'];
+const sinHombro=g=>(g.lugares.forEach(l=>l.no=['facepull','pajaros']),g);
+const ZONAS={
+ esptri:{n:'Espalda y tríceps',g:[grupo('Espalda',['dorsales','dorsales','trapecio','lumbar'],ESPALDA),grupo('Tríceps',['triceps','triceps','triceps','triceps'],['triceps'])]},
+ pecbic:{n:'Pecho y bíceps',g:[grupo('Pecho',['pecho','pecho','pecho','pecho'],['pecho']),grupo('Bíceps',['biceps','biceps','biceps','biceps'],['biceps'])]},
+ // facepull y pajaros trabajan la parte de atrás del hombro
+ hompie:{n:'Hombros y piernas',g:[grupo('Hombros',['hombros','hombros','hombros','hombros'],['hombros'],['facepull','pajaros']),
+  {nombre:'Piernas',lugares:['cuadriceps','gluteos','isquios','gemelos'].map(f=>({f,sirven:[f],extra:[]}))}]},
+ adelante:{n:'Adelante: pecho, hombros, bíceps y cuádriceps',g:[grupo('Cuádriceps',['cuadriceps','cuadriceps'],['cuadriceps']),grupo('Pecho',['pecho','pecho'],['pecho']),grupo('Hombros',['hombros','hombros'],['hombros']),grupo('Bíceps',['biceps','biceps'],['biceps']),grupo('Abdomen',['abdomen'],['abdomen','oblicuos'])]},
+ atras:{n:'Atrás: espalda, tríceps, glúteos y piernas',g:[grupo('Glúteos',['gluteos','gluteos'],['gluteos']),grupo('Parte de atrás del muslo',['isquios'],['isquios']),grupo('Espalda',['dorsales','trapecio'],ESPALDA),grupo('Tríceps',['triceps','triceps'],['triceps']),grupo('Gemelos',['gemelos'],['gemelos'])]},
+ empuje:{n:'Empuje: pecho, hombros y tríceps',g:[grupo('Pecho',['pecho','pecho','pecho'],['pecho']),grupo('Hombros',['hombros','hombros','hombros'],['hombros']),grupo('Tríceps',['triceps','triceps'],['triceps'])]},
+ tiron:{n:'Tirón: espalda y bíceps',g:[sinHombro(grupo('Espalda',['dorsales','dorsales','trapecio','lumbar'],ESPALDA)),grupo('Parte de atrás del hombro',['trapecio'],[],['facepull','pajaros']),grupo('Bíceps',['biceps','biceps','biceps'],['biceps'])]},
+ piernas:{n:'Piernas y abdomen',g:[grupo('Cuádriceps',['cuadriceps','cuadriceps'],['cuadriceps']),grupo('Glúteos',['gluteos','gluteos'],['gluteos']),grupo('Parte de atrás del muslo',['isquios','isquios'],['isquios']),grupo('Gemelos',['gemelos'],['gemelos']),grupo('Abdomen',['abdomen'],['abdomen','oblicuos'])]}
+};
+const CICLO={combo:['esptri','pecbic','hompie'],cara:['adelante','atras'],ppl:['empuje','tiron','piernas']};
+function estiloAyuda(D){
+ if(!D)return '';
+ const veces=n=>{const v=D/n;return v===1?'1 vez por semana':Number.isInteger(v)?`${v} veces por semana`:v<1?'menos de 1 vez por semana':`entre ${Math.floor(v)} y ${Math.ceil(v)} veces por semana`};
+ return `Elegiste ${D} días. Cada zona se entrena: en “zonas combinadas” y en “empuje, tirón y piernas”, ${veces(3)}; en “adelante y atrás”, ${veces(2)}. Si la cuenta no cierra justa, el orden sigue en la semana siguiente.`;
+}
+function lugarDisponible(l,used,v,c){
+ const pool=EX.filter(e=>e.cat!=='cardio'&&(l.sirven.includes(e.m[0])||l.extra.includes(e.id))&&e.eq<=c.eq&&e.lvl<=c.lvl&&!e.av.some(a=>c.inj.includes(a))&&!used.has(e.id)&&!(l.no||[]).includes(e.id));
+ const f=pool.filter(e=>e.m[0]===l.f);
+ let list=(f.length?f:pool).slice().sort((a,b)=>b.eq-a.eq);
+ if(c.eq>0){const g=list.filter(e=>e.eq>=1);if(g.length)list=g}
+ return list.length?list[v%list.length]:null;
+}
+function cambiarSeries(x,n){const per=(x.min*60-30-(x.sets-1)*x.rest)/x.sets;x.sets=n;x.min=(n*per+(n-1)*x.rest+30)/60}
+function cardioFinal(w,v,c){
+ if(!(['grasa','resistencia'].includes(c.p.objetivo)||(c.p.objetivo==='tonificar'&&c.p.ritmo==='rapido')))return null;
+ const pool=EX.filter(e=>e.cat==='cardio'&&e.eq<=c.eq&&e.lvl<=c.lvl&&!e.av.some(a=>c.inj.includes(a))).sort((a,b)=>b.eq-a.eq);
+ const ph=phase(w,c.N);
+ let rounds=4+(c.p.ritmo==='rapido'?2:0)+(ph.k==='i'?2:0)+(ph.k==='a'?-1:0)-(c.lvl===0?1:0);
+ const work=[30,40,40][c.lvl],rest=[30,20,20][c.lvl];
+ const ex=[pool[v%pool.length],pool[(v+1)%pool.length]].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ return{ex,rounds:Math.max(3,rounds),work,rest};
+}
+function sessionZonas(di,w,c){
+ const ciclo=CICLO[c.p.estilo],cual=d=>ciclo[((w-1)*c.D+d)%ciclo.length],tpl=cual(di),z=ZONAS[tpl];
+ let antes=0;for(let d=0;d<di;d++)if(cual(d)===tpl)antes++;
+ const v=antes+Math.floor((w-1)/4);
+ const used=new Set(),list=[],faltan=[];
+ z.g.forEach(g=>g.lugares.forEach(l=>{const e=lugarDisponible(l,used,v,c);if(e){used.add(e.id);list.push({e,g:g.nombre,...rx(e,w,c)})}else if(!faltan.includes(g.nombre))faltan.push(g.nombre)}));
+ const fin=cardioFinal(w,v,c);
+ const total=()=>10+list.reduce((s,x)=>s+x.min,0)+(fin?fin.rounds*(fin.work+fin.rest)/60:0);
+ // pasada la adaptación, buscamos llegar a 3 series si entra en el tiempo
+ if(phase(w,c.N).k!=='a')for(const x of list){if(x.sets>=3)continue;cambiarSeries(x,3);if(total()>c.M+3)cambiarSeries(x,2)}
+ // si nos pasamos: primero rondas de cardio, después series y por último ejercicios (parejo entre zonas)
+ while(fin&&total()>c.M+5&&fin.rounds>3)fin.rounds--;
+ while(total()>c.M+5){const x=list.reduce((a,b)=>b.sets>=a.sets?b:a);if(x.sets<=2)break;cambiarSeries(x,x.sets-1)}
+ while(total()>c.M+5){
+  const cant={};list.forEach(x=>cant[x.g]=(cant[x.g]||0)+1);
+  const max=Math.max(...Object.values(cant));
+  if(max<=1)break;
+  for(let k=list.length-1;k>=0;k--)if(cant[list[k].g]===max){list.splice(k,1);break}
+ }
+ return{tpl,name:z.n,list,fin,faltan,total:Math.round(total())};
+}
 function session(di,w){
- const c=ctx(),days=SPLIT[c.D],tpl=days[di];
+ const c=ctx();
+ if(CICLO[c.p.estilo])return sessionZonas(di,w,c);
+ const days=SPLIT[c.D],tpl=days[di];
  const vIdx=days.slice(0,di).filter(x=>x===tpl).length;
  const v=vIdx+Math.floor((w-1)/4); // los ejercicios rotan cada 4 semanas
  const nEx={20:4,30:5,45:6,60:7,75:8}[c.M]||5;
@@ -562,6 +626,7 @@ function viewRutina(){
 function dayBody(s,w,i){
  const items=dayItems(s),t=ticks(w,i),n=nDone(items,t);
  let h=`<div class="cnt">Hiciste ${n} de ${items.length}</div><div class="bar"><i style="width:${Math.round(n/items.length*100)}%"></i></div>`;
+ if(s.faltan&&s.faltan.length)h+=`<p class="small mut" style="margin-top:10px">Por tu lugar de entrenamiento, nivel o molestias, este día tiene menos ejercicios de: ${s.faltan.join(', ').toLowerCase()}.</p>`;
  h+=`<button class="btn" style="margin:14px 0 6px" onclick="openGuia(${i})">▶ Entrenar con guía</button>`;
  items.forEach(it=>{
   const on=!!t[it.id];
@@ -626,7 +691,7 @@ function viewPerfil(){
  const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
  const optLabel=(id)=>{const q=Q.find(x=>x.id===id);const o=q.o.find(o=>o[0]===String(p[id]));return o?o[1]:p[id]};
  return `${sizePicker()}<div class="card">${kv('Edad',p.edad+' años')}${kv('Peso',p.peso+' kg')}${kv('Altura',p.altura+' cm')}${kv('Índice de masa corporal',imc.toFixed(1).replace('.',','))}${kv('Gasto diario estimado',d.tdee+' kcal')}${kv('Calorías del plan',d.kcal+' kcal')}</div>
- <div class="card">${kv('Objetivo',optLabel('objetivo'))}${kv('Tipo de cuerpo',optLabel('cuerpo'))}${kv('Nivel',optLabel('nivel'))}${kv('Ritmo',optLabel('ritmo'))}${kv('Duración',p.semanas+' semanas')}${kv('Entrenamiento',p.dias+' días · '+p.minutos+' min')}${kv('Lugar',optLabel('lugar'))}${kv('Molestias',(p.lesiones||[]).map(x=>Q.find(q=>q.id==='lesiones').o.find(o=>o[0]===x)[1]).join(', '))}${kv('Alimentación',optLabel('dieta'))}</div>
+ <div class="card">${kv('Objetivo',optLabel('objetivo'))}${kv('Tipo de cuerpo',optLabel('cuerpo'))}${kv('Nivel',optLabel('nivel'))}${kv('Ritmo',optLabel('ritmo'))}${kv('Tipo de rutina',Q.find(q=>q.id==='estilo').o.find(o=>o[0]===(p.estilo||'auto'))[1])}${kv('Duración',p.semanas+' semanas')}${kv('Entrenamiento',p.dias+' días · '+p.minutos+' min')}${kv('Lugar',optLabel('lugar'))}${kv('Molestias',(p.lesiones||[]).map(x=>Q.find(q=>q.id==='lesiones').o.find(o=>o[0]===x)[1]).join(', '))}${kv('Alimentación',optLabel('dieta'))}</div>
  <button class="btn" onclick="redo()">Rehacer el cuestionario</button>
  <button class="btn ghost" style="margin-top:10px" onclick="ask('¿Borrar el progreso?','Se desmarcan todos los ejercicios y entrenamientos que tildaste. Tu plan se mantiene.',()=>{S.prog={};S.ex={};save();renderApp()})">Borrar progreso</button>
  <p class="small mut" style="margin-top:16px">Este plan es orientativo y no reemplaza la indicación de un médico, profesor de educación física o nutricionista. Si sentís dolor, mareos o falta de aire fuera de lo normal, detenete. Tus datos quedan guardados solo en este dispositivo.</p>`;
